@@ -424,18 +424,20 @@ const matBone = bodyVert(litMat(0xD6DEE6, 0.26, 0.07, 0.95)), matBoneX = bodyVer
 const figureGroup = new THREE.Group(); bodyFit.add(figureGroup);
 
 /* ---- 透視台と台座（模型）---- */
+// uK：光の当たり方（周りからの光、上前からの光、後ろからの光の強さ）。部屋の壁・床・天井は配色の room で周りからの光を強くする
 function solidProp(color) {
   return new THREE.ShaderMaterial({
-    uniforms: { uC: { value: new THREE.Color(color) } },
+    uniforms: { uC: { value: new THREE.Color(color) }, uK: { value: new THREE.Vector3(0.30, 0.66, 0.26) } },
     vertexShader: SIMPLE_VERT,
     fragmentShader: `uniform vec3 uC;
       varying vec3 vN; varying vec3 vVd; varying vec3 vL;
+      uniform vec3 uK;
       void main(){
         vec3 n = normalize(vN);
         float l1 = max(dot(n, normalize(vec3(0.42,0.80,0.62))),0.0);
         float l2 = max(dot(n, normalize(vec3(-0.70,0.10,-0.45))),0.0);
         float fr = pow(1.0 - abs(dot(n, normalize(vVd))), 3.0);
-        gl_FragColor = vec4(uC * (0.30 + 0.66*l1 + 0.26*l2) + vec3(0.30,0.42,0.52)*fr*0.35, 1.0);
+        gl_FragColor = vec4(uC * (uK.x + uK.y*l1 + uK.z*l2) + vec3(0.30,0.42,0.52)*fr*0.35, 1.0);
       }`,
     transparent: false, depthWrite: true, side: THREE.FrontSide
   });
@@ -709,7 +711,9 @@ const THEME3D = {
            skin: 0xB8CBD8, skinA: [0.07, 1.9], bone: 0xD6DEE6, boneA: [0.07, 0.95], rim: [0.36, 0.50, 0.60], stRim: [0.34, 0.46, 0.56], mucA: 0.17 },
   // ライト（2026-11-04 に 12 案を画像で見比べて決めた）：背景と部屋を中間の灰色にし、人体と骨は白く描く。
   // 背景を明るくして人体を濃く描く案は、引いた視点で人体全体が濃い影のかたまりになり、胃が埋もれた。背景をもっと明るくした案は、白い人体とバリウムが背景に溶けた
-  light: { bg: 0x9AA7B2, bgFull: 0x9AA7B2, wall: 0x8C99A4, floor: 0x76838E, ceil: 0xA5B0B9, frame: 0x4F5F6C, pad: 0x3A4855, grid: [0x5F6E7B, 0x6E7C88],
+  // 2026-12-25：部屋が暗いという指摘で、壁・床・天井を明るい灰白色にし、周りからの光を強くした（room。前は壁が色の約 5 割、天井は 3 割の明るさで描かれていた）。
+  // 人体の後ろはほとんど濃い天板なので、人体と胃の見え方は変わらない。部屋の外の背景（bg）も部屋に合わせて明るくした
+  light: { bg: 0xC9D1D7, bgFull: 0xC9D1D7, wall: 0xD9DFE3, floor: 0xB3BDC4, ceil: 0xE8ECEF, room: [0.82, 0.20, 0.06], frame: 0x4F5F6C, pad: 0x3A4855, grid: [0x8794A0, 0x9AA6B0],
            skin: 0xE8F0F6, skinA: [0.10, 2.0], bone: 0xF2F6FA, boneA: [0.10, 1.0], rim: [0.95, 0.98, 1.0], stRim: [0.95, 0.80, 0.80], mucA: 0.24, equip: 0 }
 };
 let theme3d = THEME3D.dark;
@@ -721,6 +725,7 @@ function tintEquip(m) {
 function setTheme3D(name) {
   theme3d = THEME3D[name] || THEME3D.dark;
   matWall.uniforms.uC.value.setHex(theme3d.wall); matFloor.uniforms.uC.value.setHex(theme3d.floor); matCeil.uniforms.uC.value.setHex(theme3d.ceil);
+  for (const m of [matWall, matFloor, matCeil]) m.uniforms.uK.value.set(...(theme3d.room || [0.30, 0.66, 0.26]));
   matFrame.uniforms.uC.value.setHex(theme3d.frame); matPad.uniforms.uC.value.setHex(theme3d.pad);
   matSkin.uniforms.uC.value.setHex(theme3d.skin); matSkin.uniforms.uA.value.set(...theme3d.skinA); matSkin.uniforms.uR.value.setRGB(...theme3d.rim);
   matBone.uniforms.uC.value.setHex(theme3d.bone); matBone.uniforms.uA.value.set(...theme3d.boneA); matBone.uniforms.uR.value.setRGB(...theme3d.rim);
