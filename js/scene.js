@@ -713,8 +713,11 @@ const THEME3D = {
   // 背景を明るくして人体を濃く描く案は、引いた視点で人体全体が濃い影のかたまりになり、胃が埋もれた。背景をもっと明るくした案は、白い人体とバリウムが背景に溶けた
   // 2026-12-25：部屋が暗いという指摘で、壁・床・天井を明るい灰白色にし、周りからの光を強くした（room。前は壁が色の約 5 割、天井は 3 割の明るさで描かれていた）。
   // 人体の後ろはほとんど濃い天板なので、人体と胃の見え方は変わらない。部屋の外の背景（bg）も部屋に合わせて明るくした
-  light: { bg: 0xC9D1D7, bgFull: 0xC9D1D7, wall: 0xD9DFE3, floor: 0xB3BDC4, ceil: 0xE8ECEF, room: [0.82, 0.20, 0.06], frame: 0x4F5F6C, pad: 0x3A4855, grid: [0x8794A0, 0x9AA6B0],
-           skin: 0xE8F0F6, skinA: [0.10, 2.0], bone: 0xF2F6FA, boneA: [0.10, 1.0], rim: [0.95, 0.98, 1.0], stRim: [0.95, 0.80, 0.80], mucA: 0.24, equip: 0 }
+  light: { bg: 0xC9D1D7, bgFull: 0xC9D1D7, wall: 0xD9DFE3, floor: 0xB3BDC4, ceil: 0xE8ECEF, room: [0.82, 0.20, 0.06], frame: 0x9AA8B3, pad: 0x3A4855, grid: [0x8794A0, 0x9AA6B0],
+           // 2026-12-25（2）：人体と骨をもっと白く（skinRGB・boneRGB は 1 を超える明るさ。光の当たらない面も白く見えるように）、少し不透明に。
+           // 不透明度を 0.32 まで上げた案は胃が乳白色に埋もれたので 0.24 にした。装置は背景の色へ 6 割寄せ、台の枠も明るく（天板 pad は濃いまま：白い人体が浮いて見える）
+           skin: 0xE8F0F6, skinRGB: [1.35, 1.38, 1.42], skinA: [0.24, 2.0], bone: 0xF2F6FA, boneRGB: [1.30, 1.32, 1.35], boneA: [0.14, 1.0],
+           rim: [0.95, 0.98, 1.0], stRim: [0.95, 0.80, 0.80], mucA: 0.24, equip: 0.6 }
 };
 let theme3d = THEME3D.dark;
 /* X 線管・支柱・腕・歯車など装置の色を、配色の equip（0〜1）だけ背景の色へ寄せる。明るい配色で、濃い人体が濃い装置に重なって見えなくなるのを防ぐ */
@@ -727,8 +730,10 @@ function setTheme3D(name) {
   matWall.uniforms.uC.value.setHex(theme3d.wall); matFloor.uniforms.uC.value.setHex(theme3d.floor); matCeil.uniforms.uC.value.setHex(theme3d.ceil);
   for (const m of [matWall, matFloor, matCeil]) m.uniforms.uK.value.set(...(theme3d.room || [0.30, 0.66, 0.26]));
   matFrame.uniforms.uC.value.setHex(theme3d.frame); matPad.uniforms.uC.value.setHex(theme3d.pad);
-  matSkin.uniforms.uC.value.setHex(theme3d.skin); matSkin.uniforms.uA.value.set(...theme3d.skinA); matSkin.uniforms.uR.value.setRGB(...theme3d.rim);
-  matBone.uniforms.uC.value.setHex(theme3d.bone); matBone.uniforms.uA.value.set(...theme3d.boneA); matBone.uniforms.uR.value.setRGB(...theme3d.rim);
+  if (theme3d.skinRGB) matSkin.uniforms.uC.value.setRGB(...theme3d.skinRGB); else matSkin.uniforms.uC.value.setHex(theme3d.skin);
+  matSkin.uniforms.uA.value.set(...theme3d.skinA); matSkin.uniforms.uR.value.setRGB(...theme3d.rim);
+  if (theme3d.boneRGB) matBone.uniforms.uC.value.setRGB(...theme3d.boneRGB); else matBone.uniforms.uC.value.setHex(theme3d.bone);
+  matBone.uniforms.uA.value.set(...theme3d.boneA); matBone.uniforms.uR.value.setRGB(...theme3d.rim);
   uRimS.value.setRGB(...theme3d.stRim); uMucA.value = theme3d.mucA;
   fadeParts.forEach(m => tintEquip(m.material));
   matGear.userData.base = matGear.userData.base || 0x6E7F8C; tintEquip(matGear);
